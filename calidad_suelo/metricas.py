@@ -26,6 +26,8 @@ def media(valores: Sequence[float]) -> float:
         >>> media([10])
         10.0
     """
+    if len(valores) == 0:
+        raise ValueError("No se puede calcular la media de una lista vacía")
     return sum(valores) / len(valores)
 
 

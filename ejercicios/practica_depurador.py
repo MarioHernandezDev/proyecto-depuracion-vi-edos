@@ -65,12 +65,12 @@ def litros_acumulados(lecturas: list[dict], litros_por_punto: float = 12.5) -> f
 # ---------------------------------------------------------------------------
 def resumen_por_parcela(lecturas: list[dict]) -> dict[str, dict]:
     """Cuenta lecturas, suma humedad y lista las alertas (humedad < 16) de cada parcela."""
-    plantilla = {"n": 0, "suma_humedad": 0.0, "alertas": []}
     resumen: dict[str, dict] = {}
     for lectura in lecturas:
         parcela = lectura["parcela_id"]
         if parcela not in resumen:
-            resumen[parcela] = plantilla
+            # Un diccionario nuevo para cada parcela (antes todas compartían el mismo)
+            resumen[parcela] = {"n": 0, "suma_humedad": 0.0, "alertas": []}
         datos = resumen[parcela]
         datos["n"] += 1
         datos["suma_humedad"] += lectura["humedad_pct"]
@@ -82,8 +82,12 @@ def resumen_por_parcela(lecturas: list[dict]) -> dict[str, dict]:
 # ---------------------------------------------------------------------------
 # Ejercicio 3 · Parada por longitud o por estado
 # ---------------------------------------------------------------------------
-def agrupar_en_ventanas(lecturas: list[dict], tamano: int = 10, ventana_actual: list = []) -> list[float]:
+def agrupar_en_ventanas(lecturas: list[dict], tamano: int = 10, ventana_actual: list | None = None) -> list[float]:
     """Calcula la humedad media de cada ventana consecutiva de ``tamano`` lecturas."""
+    # El valor por defecto se evalúa una sola vez al definir la función, así que
+    # uso None y creo la lista nueva en cada llamada
+    if ventana_actual is None:
+        ventana_actual = []
     medias = []
     for i, lectura in enumerate(lecturas):
         ventana_actual.append(lectura["humedad_pct"])
@@ -106,7 +110,12 @@ def convertir_lecturas(filas: list[dict]) -> tuple[list[dict], list[int]]:
     validas: list[dict] = []
     rechazadas: list[int] = []
     for i, fila in enumerate(filas):
-        humedad = a_float(fila["humedad_pct"])
+        try:
+            humedad = a_float(fila["humedad_pct"])
+        except ValueError:
+            # Fila rota: guardo su id y sigo con las demás
+            rechazadas.append(fila["id"])
+            continue
         validas.append({**fila, "humedad_pct": humedad})
     return validas, rechazadas
 

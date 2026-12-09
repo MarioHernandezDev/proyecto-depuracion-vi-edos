@@ -63,4 +63,5 @@ def error_medio_por_parcela(
     errores: dict[str, list[float]] = {p: [] for p in todas_las_parcelas}
     for parcela, real, pred in zip(parcelas, y_real, y_pred):
         errores[parcela].append(abs(real - pred))
-    return {p: media(e) for p, e in errores.items()}
+    # Una parcela sin predicciones devuelve NaN en vez de dividir entre cero
+    return {p: (media(e) if e else float("nan")) for p, e in errores.items()}

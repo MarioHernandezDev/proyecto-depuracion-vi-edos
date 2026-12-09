@@ -12,6 +12,7 @@ Uso desde la terminal::
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 import numpy as np
@@ -194,8 +195,20 @@ def crear_mosaico(
     Raises:
         ValueError: Si no hay imágenes o ``columnas`` es menor que 1.
     """
-    # TODO (Parte D): crea un lienzo con Image.new y pega cada celda con lienzo.paste
-    raise NotImplementedError("Parte D: implementa crear_mosaico")
+    if not rutas:
+        raise ValueError("No hay imágenes para crear el mosaico")
+    if columnas < 1:
+        raise ValueError(f"columnas debe ser al menos 1 y has pasado {columnas}")
+    ancho, alto = tamano
+    filas = math.ceil(len(rutas) / columnas)
+    lienzo = Image.new("RGB", (columnas * ancho, filas * alto), "white")
+    for posicion, ruta in enumerate(rutas):
+        celda = redimensionar(cargar_imagen(ruta), tamano)
+        # La posición 0 va arriba a la izquierda y se rellena por filas
+        x = (posicion % columnas) * ancho
+        y = (posicion // columnas) * alto
+        lienzo.paste(celda, (x, y))
+    return lienzo
 
 
 def main() -> None:

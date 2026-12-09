@@ -17,6 +17,7 @@ build/
 datos/*.csv
 datos/*.db
 datos/imagenes/
+datos/imagenes_*/
 resultados/*
 !resultados/.gitkeep
 test-results/

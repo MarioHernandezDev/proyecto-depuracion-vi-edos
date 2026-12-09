@@ -12,6 +12,7 @@ Uso desde la terminal::
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 import numpy as np
@@ -116,8 +117,11 @@ def redimensionar(imagen: Image.Image, tamano: tuple[int, int]) -> Image.Image:
     Raises:
         ValueError: Si el ancho o el alto no son positivos.
     """
-    # TODO (Parte D): comprueba que el tamaño es positivo (ValueError) y devuelve imagen.resize(tamano)
-    raise NotImplementedError("Parte D: implementa redimensionar")
+    ancho, alto = tamano
+    if ancho <= 0 or alto <= 0:
+        raise ValueError(f"El ancho y el alto deben ser positivos, y has pasado {tamano}")
+    # resize devuelve una imagen nueva, así que la original no se toca
+    return imagen.resize(tamano)
 
 
 def imagen_a_array(imagen: Image.Image) -> np.ndarray:
@@ -143,8 +147,18 @@ def rasgos_imagen(imagen: Image.Image) -> dict[str, float]:
     Returns:
         Diccionario con ``r_medio``, ``g_medio``, ``b_medio`` y ``brillo`` (2 decimales).
     """
-    # TODO (Parte D): convierte a RGB, saca la media de cada canal con NumPy y calcula el brillo
-    raise NotImplementedError("Parte D: implementa rasgos_imagen")
+    pixeles = np.asarray(imagen.convert("RGB"), dtype=float)
+    # El array tiene forma (alto, ancho, canales): el último eje es el color
+    r_medio = pixeles[..., 0].mean()
+    g_medio = pixeles[..., 1].mean()
+    b_medio = pixeles[..., 2].mean()
+    brillo = 0.299 * r_medio + 0.587 * g_medio + 0.114 * b_medio
+    return {
+        "r_medio": round(float(r_medio), 2),
+        "g_medio": round(float(g_medio), 2),
+        "b_medio": round(float(b_medio), 2),
+        "brillo": round(float(brillo), 2),
+    }
 
 
 def extraer_rasgos_carpeta(carpeta: str | Path) -> pd.DataFrame:
@@ -181,8 +195,20 @@ def crear_mosaico(
     Raises:
         ValueError: Si no hay imágenes o ``columnas`` es menor que 1.
     """
-    # TODO (Parte D): crea un lienzo con Image.new y pega cada celda con lienzo.paste
-    raise NotImplementedError("Parte D: implementa crear_mosaico")
+    if not rutas:
+        raise ValueError("No hay imágenes para crear el mosaico")
+    if columnas < 1:
+        raise ValueError(f"columnas debe ser al menos 1 y has pasado {columnas}")
+    ancho, alto = tamano
+    filas = math.ceil(len(rutas) / columnas)
+    lienzo = Image.new("RGB", (columnas * ancho, filas * alto), "white")
+    for posicion, ruta in enumerate(rutas):
+        celda = redimensionar(cargar_imagen(ruta), tamano)
+        # La posición 0 va arriba a la izquierda y se rellena por filas
+        x = (posicion % columnas) * ancho
+        y = (posicion // columnas) * alto
+        lienzo.paste(celda, (x, y))
+    return lienzo
 
 
 def main() -> None:
